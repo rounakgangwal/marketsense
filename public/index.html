@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MarketSense Desk</title>
+<style>
+:root{color-scheme:light dark;--bd:#8885;--up:#0b8a5f;--dn:#c8402f;--mu:#888}
+body{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:16px}
+h1{margin:0}h2{font-size:17px;margin:22px 0 8px}small,.mu{color:var(--mu)}
+.btn{display:inline-block;padding:9px 14px;border:1px solid var(--bd);border-radius:8px;text-decoration:none;color:inherit;margin:8px 6px 4px 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+.t{border:1px solid var(--bd);border-radius:10px;padding:8px 11px}.t b{display:block;font-size:19px}
+.c{border:1px solid var(--bd);border-radius:10px;padding:12px;margin:8px 0}
+.u{color:var(--up)}.d{color:var(--dn)}.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:500}
+select{padding:6px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
+</style></head><body>
+<h1>MarketSense Desk</h1>
+<small>Every pick I share is logged here and scored at the end of its day. Paper trades only.</small><br>
+<a class="btn" href="/login">Log in to Kite (daily)</a><a class="btn" href="/test">Send test alert</a>
+<div class="tiles" id="tiles"></div>
+<h2>Latest picks <small id="lm"></small></h2><div id="latest">Loading…</div>
+<h2>History <select id="f"><option value="all">All</option><option value="morning">9:11 am picks</option><option value="afternoon">3 pm picks</option></select></h2>
+<div class="tw" id="hist"></div>
+<p class="mu" style="font-size:12px">Results are estimates from the day’s high and low; if a stop and a target were both touched, the stop is counted first. Option exit prices assume fills at the planned levels. Real trading will differ.</p>
+<script>
+const inr=x=>(x<0?"-":"")+"₹"+Math.abs(Math.round(x)).toLocaleString("en-IN");let H=[];
+function tiles(){const c=H.filter(x=>x.status==="closed"),w=c.filter(x=>x.pnl>0).length,net=c.reduce((a,x)=>a+x.pnl,0);
+document.getElementById("tiles").innerHTML=[["Picks shared",H.length],["Closed",c.length],["Win rate",c.length?Math.round(w/c.length*100)+"%":"-"],["Net est. P&L",c.length?`<span class="${net>=0?"u":"d"}">${inr(net)}</span>`:"-"]].map(([a,b])=>`<div class="t"><b>${b}</b><small>${a}</small></div>`).join("")}
+function hist(){const f=document.getElementById("f").value,r=H.filter(x=>f==="all"||x.kind===f).slice().reverse();
+document.getElementById("hist").innerHTML=r.length?`<table><tr><th>For day</th><th>Run</th><th>Stock</th><th>Contract</th><th>Score</th><th>Result</th><th>Est. P&amp;L</th></tr>${r.map(x=>`<tr><td>${x.forDay}</td><td>${x.kind==="morning"?"9:11":"3 pm"}</td><td>${x.name} <span class="${x.dir>0?"u":"d"}">${x.dir>0?"▲":"▼"}</span></td><td>${x.opt.strike} ${x.opt.type}</td><td>${x.score}</td><td>${x.status==="closed"?x.result:"Open"}</td><td class="${x.pnl>0?"u":"d"}">${x.status==="closed"?inr(x.pnl):"-"}</td></tr>`).join("")}</table>`:"Nothing yet. The first picks appear after the next scheduled run."}
+fetch("/api/picks").then(r=>r.json()).then(j=>{H=j.history||[];tiles();hist();document.getElementById("f").onchange=hist;
+const L=j.latest;document.getElementById("lm").textContent=L?`(for ${L.forDay}, ${L.kind==="morning"?"9:11 am run":"3 pm run"})`:"";
+document.getElementById("latest").innerHTML=!L?"No picks yet.":L.picks.length?L.picks.map(p=>`<div class="c"><b>${p.name}</b> <span class="${p.dir>0?"u":"d"}">${p.dir>0?"CALL (bullish)":"PUT (bearish)"}</span> · score ${p.score}/100<br>
+<b>Option:</b> ${p.opt.strike} ${p.opt.type}, expiry ${p.expiry}: buy ~${p.opt.prem}, stop ${p.opt.sl}, target 1 ${p.opt.t1}, target 2 ${p.opt.t2}<br>
+<b>Stock:</b> ${p.spot} → stop ${p.stop}, T1 ${p.t1}, T2 ${p.t2}<br>
+<b>Size:</b> ${p.lots} lot × ${p.lot}, max loss ${inr(p.maxLoss)}<br>
+<span class="mu">${p.buildup}; PCR ${p.pcr}; put floor ${p.putFloor}, call wall ${p.callWall}; ${p.flow==null?"OI flow n/a":p.flow*p.dir>0?"OI flow supports":"OI flow against"}</span><br>
+<small>Invalid if the stock closes beyond the stop or OI flips against the trade. Book half at T1, trail stop to entry.</small></div>`).join(""):"Nothing cleared the bar. Standing aside."}).catch(()=>{document.getElementById("latest").textContent="Could not load."});
+</script></body></html>
