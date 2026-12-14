@@ -3,35 +3,49 @@
 <style>
 :root{color-scheme:light dark;--bd:#8885;--up:#0b8a5f;--dn:#c8402f;--mu:#888}
 body{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:0 auto;padding:16px}
-h1{margin:0}h2{font-size:17px;margin:22px 0 8px}small,.mu{color:var(--mu)}
-.btn{display:inline-block;padding:9px 14px;border:1px solid var(--bd);border-radius:8px;text-decoration:none;color:inherit;margin:8px 6px 4px 0}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
-.t{border:1px solid var(--bd);border-radius:10px;padding:8px 11px}.t b{display:block;font-size:19px}
-.c{border:1px solid var(--bd);border-radius:10px;padding:12px;margin:8px 0}
-.u{color:var(--up)}.d{color:var(--dn)}.tw{overflow-x:auto}
-table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);white-space:nowrap}th{color:var(--mu);font-weight:500}
-select{padding:6px;border-radius:6px;border:1px solid var(--bd);background:transparent;color:inherit}
+h1{margin:0}h2{font-size:17px;margin:20px 0 8px}small,.mu{color:var(--mu)}
+.btn,button{padding:9px 14px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit;font:inherit;text-decoration:none;display:inline-block;margin:4px 6px 4px 0}
+.tabs button{border-radius:20px}.tabs button.on{background:var(--bd);font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}.t{border:1px solid var(--bd);border-radius:10px;padding:8px 11px}.t b{display:block;font-size:19px}
+.c{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:8px 0}summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+.u{color:var(--up)}.d{color:var(--dn)}.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:5px 7px;border-bottom:1px solid var(--bd)}th{color:var(--mu);font-weight:500}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin:8px 0}.g div{border:1px solid var(--bd);border-radius:8px;padding:5px 8px;font-size:13px}.g b{display:block}
+input{padding:9px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:inherit;font:inherit;width:150px;text-transform:uppercase}
+.note{background:var(--bd);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
 </style></head><body>
-<h1>MarketSense Desk</h1>
-<small>Every pick I share is logged here and scored at the end of its day. Paper trades only.</small><br>
+<h1>MarketSense Desk</h1><small>Every pick is logged and scored at end of day. Paper trades only.</small><br>
 <a class="btn" href="/login">Log in to Kite (daily)</a><a class="btn" href="/test">Send test alert</a>
 <div class="tiles" id="tiles"></div>
-<h2>Latest picks <small id="lm"></small></h2><div id="latest">Loading…</div>
-<h2>History <select id="f"><option value="all">All</option><option value="morning">9:11 am picks</option><option value="afternoon">3 pm picks</option></select></h2>
-<div class="tw" id="hist"></div>
-<p class="mu" style="font-size:12px">Results are estimates from the day’s high and low; if a stop and a target were both touched, the stop is counted first. Option exit prices assume fills at the planned levels. Real trading will differ.</p>
+<div class="tabs"><button data-t="p" class="on">Picks</button><button data-t="w">Watchlist</button><button data-t="h">History</button></div>
+<div id="p"><h2>Latest picks <small id="lm"></small></h2><div id="latest">Loading…</div></div>
+<div id="w" hidden><h2>Watchlist</h2><input id="sym" placeholder="e.g. SBIN" maxlength="20"><button id="add">Add stock</button>
+<p class="mu" style="font-size:13px">Any stock with F&amp;O. Up to 8. A new stock takes about a minute to analyse.</p><div id="wl"></div></div>
+<div id="h" hidden><h2>History <select id="f"><option value="all">All</option><option value="morning">9:11 am</option><option value="afternoon">3 pm</option></select></h2><div id="cal"></div><div class="tw" id="hist"></div></div>
+<p class="mu" style="font-size:12px">Scores are a rule checklist, not a win probability. Results are estimates from the day’s high and low; if stop and target were both touched, the stop counts first.</p>
 <script>
-const inr=x=>(x<0?"-":"")+"₹"+Math.abs(Math.round(x)).toLocaleString("en-IN");let H=[];
-function tiles(){const c=H.filter(x=>x.status==="closed"),w=c.filter(x=>x.pnl>0).length,net=c.reduce((a,x)=>a+x.pnl,0);
-document.getElementById("tiles").innerHTML=[["Picks shared",H.length],["Closed",c.length],["Win rate",c.length?Math.round(w/c.length*100)+"%":"-"],["Net est. P&L",c.length?`<span class="${net>=0?"u":"d"}">${inr(net)}</span>`:"-"]].map(([a,b])=>`<div class="t"><b>${b}</b><small>${a}</small></div>`).join("")}
-function hist(){const f=document.getElementById("f").value,r=H.filter(x=>f==="all"||x.kind===f).slice().reverse();
-document.getElementById("hist").innerHTML=r.length?`<table><tr><th>For day</th><th>Run</th><th>Stock</th><th>Contract</th><th>Score</th><th>Result</th><th>Est. P&amp;L</th></tr>${r.map(x=>`<tr><td>${x.forDay}</td><td>${x.kind==="morning"?"9:11":"3 pm"}</td><td>${x.name} <span class="${x.dir>0?"u":"d"}">${x.dir>0?"▲":"▼"}</span></td><td>${x.opt.strike} ${x.opt.type}</td><td>${x.score}</td><td>${x.status==="closed"?x.result:"Open"}</td><td class="${x.pnl>0?"u":"d"}">${x.status==="closed"?inr(x.pnl):"-"}</td></tr>`).join("")}</table>`:"Nothing yet. The first picks appear after the next scheduled run."}
-fetch("/api/picks").then(r=>r.json()).then(j=>{H=j.history||[];tiles();hist();document.getElementById("f").onchange=hist;
-const L=j.latest;document.getElementById("lm").textContent=L?`(for ${L.forDay}, ${L.kind==="morning"?"9:11 am run":"3 pm run"})`:"";
-document.getElementById("latest").innerHTML=!L?"No picks yet.":L.picks.length?L.picks.map(p=>`<div class="c"><b>${p.name}</b> <span class="${p.dir>0?"u":"d"}">${p.dir>0?"CALL (bullish)":"PUT (bearish)"}</span> · score ${p.score}/100<br>
-<b>Option:</b> ${p.opt.strike} ${p.opt.type}, expiry ${p.expiry}: buy ~${p.opt.prem}, stop ${p.opt.sl}, target 1 ${p.opt.t1}, target 2 ${p.opt.t2}<br>
-<b>Stock:</b> ${p.spot} → stop ${p.stop}, T1 ${p.t1}, T2 ${p.t2}<br>
-<b>Size:</b> ${p.lots} lot × ${p.lot}, max loss ${inr(p.maxLoss)}<br>
-<span class="mu">${p.buildup}; PCR ${p.pcr}; put floor ${p.putFloor}, call wall ${p.callWall}; ${p.flow==null?"OI flow n/a":p.flow*p.dir>0?"OI flow supports":"OI flow against"}</span><br>
-<small>Invalid if the stock closes beyond the stop or OI flips against the trade. Book half at T1, trail stop to entry.</small></div>`).join(""):"Nothing cleared the bar. Standing aside."}).catch(()=>{document.getElementById("latest").textContent="Could not load."});
+const $=id=>document.getElementById(id),inr=x=>(x<0?"-":"")+"₹"+Math.abs(Math.round(x)).toLocaleString("en-IN"),J=async u=>(await fetch(u)).json();let H=[],A={};
+const band=s=>s<55?"Below 55: not published":s<65?"55 to 64: moderate. Only some signals agree.":s<75?"65 to 74: good. Most signals agree.":"75 and above: strong. This is rare.";
+function candles(c){if(!c?.length)return"<p class=mu>Chart data is not available yet. It appears after the next run.</p>";const W=340,Hh=140,V=36,n=c.length,hi=Math.max(...c.map(x=>x[2])),lo=Math.min(...c.map(x=>x[3])),vm=Math.max(...c.map(x=>x[5]))||1,bw=W/n,y=v=>Hh-(v-lo)/(hi-lo||1)*Hh;let s=`<svg viewBox="0 0 ${W} ${Hh+V+4}" width="100%" role="img" aria-label="Daily candles with volume">`;
+c.forEach((x,i)=>{const col=x[4]>=x[1]?"var(--up)":"var(--dn)",cx=i*bw+bw/2;s+=`<line x1="${cx}" x2="${cx}" y1="${y(x[2])}" y2="${y(x[3])}" stroke="${col}"/><rect x="${i*bw+1}" y="${Math.min(y(x[1]),y(x[4]))}" width="${Math.max(bw-2,1)}" height="${Math.max(Math.abs(y(x[1])-y(x[4])),1)}" fill="${col}"/><rect x="${i*bw+1}" y="${Hh+4+V-x[5]/vm*V}" width="${Math.max(bw-2,1)}" height="${x[5]/vm*V}" fill="${col}" opacity=".45"/>`});
+const l=c[n-1],avg=c.slice(-21,-1).reduce((a,x)=>a+x[5],0)/20;return s+`</svg><small>Last 60 days. High ${hi}, low ${lo}. Latest volume is ${(l[5]/avg).toFixed(2)}x the 20-day average.</small>`}
+function oiLine(o){if(!o?.length)return"";const W=340,Hh=70,v=o.map(x=>x[2]),hi=Math.max(...v),lo=Math.min(...v),p=v.map((q,i)=>`${i*W/(v.length-1)},${Hh-(q-lo)/(hi-lo||1)*Hh}`).join(" ");return`<svg viewBox="0 0 ${W} ${Hh+4}" width="100%" role="img" aria-label="Futures open interest"><polyline points="${p}" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><small>Futures open interest, 60 days. Now ${v[v.length-1].toLocaleString("en-IN")} (${((v[v.length-1]/v[v.length-6]-1)*100).toFixed(1)}% over 5 days).</small>`}
+function strikes(ch,spot){const W=340,Hh=100,m=Math.max(...ch.map(x=>Math.max(x.ce,x.pe)))||1,g=W/ch.length;let s=`<svg viewBox="0 0 ${W} ${Hh+14}" width="100%" role="img" aria-label="Option OI by strike">`;ch.forEach((x,i)=>{const a=x.pe/m*Hh,b=x.ce/m*Hh;s+=`<rect x="${i*g+2}" y="${Hh-a}" width="${g/2-2}" height="${a}" fill="var(--up)"/><rect x="${i*g+g/2}" y="${Hh-b}" width="${g/2-2}" height="${b}" fill="var(--dn)"/><text x="${i*g+g/2}" y="${Hh+11}" font-size="7" text-anchor="middle" fill="currentColor">${x.k}</text>`});return s+`</svg><small>Option OI by strike: green = puts (support), red = calls (resistance). Spot ${spot}.</small>`}
+function body(a,ch){if(a.error)return`<p class=d>${a.error}</p>`;const o=a.opt;let h="";
+if(a.neutral)h+=`<div class=note>No clear price and OI signal right now, so there is no trade idea. The data below is still live.</div>`;
+else h+=`<div class=note><b>Main reason:</b> ${a.primary}<br><b>Score ${a.score}/100:</b> ${band(a.score)} It is a checklist total, not a ${a.score}% chance of winning.</div><table><tr><th>Signal</th><th>Pts</th><th>Detail</th></tr>${a.why.map(w=>`<tr><td>${w.k}</td><td class="${w.pts>0?"u":w.pts<0?"d":""}">${w.pts>0?"+":""}${w.pts}</td><td>${w.note}</td></tr>`).join("")}</table><p class=mu style="font-size:12px">Published at 55 or above. Without OI history, the best possible score is about 69.</p>`;
+h+=`<div class=g><div><small>Price change</small><b>${a.priceChgPct}%</b></div><div><small>Futures OI change</small><b>${a.oiChgPct??"n/a"}${a.oiChgPct==null?"":"%"}</b></div><div><small>Futures premium</small><b>${a.basisPct}%</b></div><div><small>PCR</small><b>${a.pcr}</b></div><div><small>Put floor / call wall</small><b>${a.putFloor} / ${a.callWall}</b></div><div><small>Expected move per day</small><b>${a.movePct}%</b></div><div><small>Est. implied volatility</small><b>${a.ivEst}%</b></div><div><small>ATM straddle</small><b>${a.straddle}</b></div><div><small>Expiry</small><b>${a.expiry} (${a.dte}d)</b></div><div><small>Lot size</small><b>${a.lot}</b></div>`;
+if(o)h+=`<div><small>Option breakeven</small><b>${o.type==="CE"?o.strike+o.prem:o.strike-o.prem}</b></div><div><small>Loss at stop, % of premium</small><b>${a.optLossPct}%</b></div>`;
+h+=`</div>`;if(ch)h+=candles(ch.c)+"<br>"+oiLine(ch.oi);return h+"<br>"+strikes(a.chain,a.spot)}
+function sum(a){const o=a.opt;return a.neutral||a.error?`<b>${a.name}</b> <span class=mu>${a.error?"not found":"no clear signal"}</span>`:`<b>${a.name}</b> <span class="${a.dir>0?"u":"d"}">${a.dir>0?"CALL":"PUT"}</span> · score ${a.score}<br><span style="font-size:13px">${o?`${o.strike} ${o.type} (${a.expiry}): buy ~${o.prem}, stop ${o.sl}, T1 ${o.t1}, T2 ${o.t2}<br>Stock ${a.spot}: stop ${a.stop}, T1 ${a.t1}, T2 ${a.t2} · ${a.lots} lot × ${a.lot}, max loss ${inr(a.maxLoss)}`:"No option trade (premium too small)"}</span>`}
+function mk(a){const c=document.createElement("div");c.className="c";c.innerHTML=`<details><summary>${sum(a)}<br><small>Tap for why, data and charts ▾</small></summary><div class=dv>Loading…</div></details>`;c.querySelector("details").addEventListener("toggle",async e=>{if(!e.target.open||e.target.dataset.d)return;e.target.dataset.d=1;const r=a.error?{}:await J("/api/stock?symbol="+a.name).catch(()=>({}));c.querySelector(".dv").innerHTML=body(a,r.chart)});return c}
+function tiles(){const c=H.filter(x=>x.status==="closed"),w=c.filter(x=>x.pnl>0).length,net=c.reduce((a,x)=>a+x.pnl,0);$("tiles").innerHTML=[["Picks shared",H.length],["Closed",c.length],["Win rate",c.length?Math.round(w/c.length*100)+"%":"-"],["Net est. P&L",c.length?`<span class="${net>=0?"u":"d"}">${inr(net)}</span>`:"-"]].map(([a,b])=>`<div class=t><b>${b}</b><small>${a}</small></div>`).join("")}
+function hist(){const f=$("f").value,r=H.filter(x=>f==="all"||x.kind===f).slice().reverse(),c=H.filter(x=>x.status==="closed");
+$("cal").innerHTML=`<p class=mu style="font-size:13px">Does a higher score win more? Needs data; it fills in as results close.</p><table><tr><th>Score band</th><th>Closed</th><th>Win rate</th></tr>${[[55,65],[65,75],[75,100]].map(([a,b])=>{const k=c.filter(x=>x.score>=a&&x.score<b),w=k.filter(x=>x.pnl>0).length;return`<tr><td>${a} to ${b-1}</td><td>${k.length}</td><td>${k.length?Math.round(w/k.length*100)+"%":"-"}</td></tr>`}).join("")}</table>`;
+$("hist").innerHTML=r.length?`<table><tr><th>For</th><th>Run</th><th>Stock</th><th>Contract</th><th>Score</th><th>Main reason</th><th>Result</th><th>P&amp;L</th></tr>${r.map(x=>`<tr><td>${x.forDay}</td><td>${x.kind==="morning"?"9:11":"3 pm"}</td><td>${x.name} <span class="${x.dir>0?"u":"d"}">${x.dir>0?"▲":"▼"}</span></td><td>${x.opt.strike} ${x.opt.type}</td><td>${x.score}</td><td>${x.primary||""}</td><td>${x.status==="closed"?x.result:"Open"}</td><td class="${x.pnl>0?"u":"d"}">${x.status==="closed"?inr(x.pnl):"-"}</td></tr>`).join("")}</table>`:"Nothing yet."}
+async function wl(){const j=await J("/api/watch");$("wl").innerHTML="";for(const n of j.watchlist){const r=await J("/api/stock?symbol="+n);let h=document.createElement("div");if(!r.a){h.className="c";h.innerHTML=`<b>${n}</b> <span class=mu>analysing… check back in a minute</span> `;setTimeout(wl,15000)}else{r.a.chart=r.chart;h=mk(r.a)}
+const x=document.createElement("button");x.textContent="Remove "+n;x.onclick=async()=>{await J("/api/watch?remove="+n);wl()};h.appendChild(x);$("wl").appendChild(h)}}
+$("add").onclick=async()=>{const s=$("sym").value.trim();if(s){await J("/api/watch?add="+encodeURIComponent(s));$("sym").value="";wl()}};
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));["p","w","h"].forEach(i=>$(i).hidden=i!==b.dataset.t);if(b.dataset.t==="w")wl()});
+J("/api/picks").then(j=>{H=j.history||[];tiles();hist();$("f").onchange=hist;const L=j.latest;$("lm").textContent=L?`(for ${L.forDay}, ${L.kind==="morning"?"9:11 am":"3 pm"} run)`:"";$("latest").innerHTML="";
+if(!L)$("latest").textContent="No picks yet.";else if(!L.picks.length)$("latest").textContent="Nothing cleared the bar. Standing aside.";else L.picks.forEach(p=>$("latest").appendChild(mk(p)))}).catch(()=>$("latest").textContent="Could not load.");
 </script></body></html>
